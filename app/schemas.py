@@ -139,3 +139,10 @@ class FullAnalysisResponse(RepoAnalysisResponse):
 class ErrorResponse(BaseModel):
     error: str
     detail: Optional[str] = None
+
+
+class IssuePredictionResponse(BaseModel):
+    repo_name: str
+    risk_level: str              # "High/Low Bug Risk"
+    confidence: float            # 0.0 -> 1.0 probability
+    top_factors: list[str]       # Top 3 driving features

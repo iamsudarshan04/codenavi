@@ -12,9 +12,10 @@ from fastapi.responses import JSONResponse
 
 from app.exceptions import InvalidRepoURLError
 from app.github_service import analyze_repository
-from app.schemas import FullAnalysisResponse
+from app.schemas import FullAnalysisResponse, IssuePredictionResponse
 
 from app.analysis_engine import run_full_analysis
+from app.issue_predictor import predict_risk
 
 router = APIRouter(prefix="/api/v1", tags=["analyzer"])
 
@@ -104,3 +105,40 @@ async def parse_url(
         "full_name": f"{owner}/{repo}",
         "api_url": f"https://api.github.com/repos/{owner}/{repo}",
     }
+
+
+@router.get(
+    "/predict-issues",
+    response_model=IssuePredictionResponse,
+    summary="Predict the risk level for bug/issue accumulation",
+    description="Runs a robust machine learning regression (Random Forest) over the repository's feature set mapping statistics against actual issue density patterns globally."
+)
+async def predict_issues(
+    request: Request,
+    repo_url: Annotated[
+        str,
+        Query(
+            alias="repo_url",
+            description="Full GitHub repo URL",
+        ),
+    ],
+) -> IssuePredictionResponse:
+    owner, repo = _parse_github_url(repo_url)
+    client = request.app.state.http_client
+    
+    # 1. Fetch raw base repo
+    base_repo_data = await analyze_repository(client, owner, repo)
+    
+    # 2. Run deterministic analysis engine
+    full_analysis = run_full_analysis(base_repo_data)
+    
+    # 3. Predict the ML issue risk output
+    prediction = predict_risk(full_analysis)
+    
+    return IssuePredictionResponse(
+        repo_name=full_analysis.full_name,
+        risk_level=prediction["risk_level"],
+        confidence=prediction["confidence"],
+        top_factors=prediction["top_factors"]
+    )
+
