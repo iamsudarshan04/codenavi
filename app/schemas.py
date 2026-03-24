@@ -121,6 +121,7 @@ class MLAnalysisResult(BaseModel):
     code_quality: CodeQualityBreakdown
     complexity: ComplexityResult
     health_score: HealthScoreBreakdown
+    issue_risk: Optional[IssuePredictionResponse] = None
 
 
 # ---------------------------------------------------------------------------
@@ -142,7 +143,10 @@ class ErrorResponse(BaseModel):
 
 
 class IssuePredictionResponse(BaseModel):
-    repo_name: str
-    risk_level: str              # "High/Low Bug Risk"
-    confidence: float            # 0.0 -> 1.0 probability
-    top_factors: list[str]       # Top 3 driving features
+    risk_level: str
+    confidence: float
+    top_factors: list[str]
+
+# ---------------------------------------------------------------------------
+# ML Analysis sub-models
+# ---------------------------------------------------------------------------

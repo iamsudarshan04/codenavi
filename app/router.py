@@ -81,6 +81,14 @@ async def analyze_repo(
     # 2. Run ML Analysis
     full_analysis = run_full_analysis(base_repo_data)
     
+    # 3. Add prediction
+    prediction_data = predict_risk(full_analysis)
+    full_analysis.ml_analysis.issue_risk = IssuePredictionResponse(
+        risk_level=prediction_data["risk_level"],
+        confidence=prediction_data["confidence"],
+        top_factors=prediction_data["top_factors"]
+    )
+    
     return full_analysis
 
 
